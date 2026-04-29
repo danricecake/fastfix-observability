@@ -14,7 +14,10 @@ def ops_errors_view(request):
     from django.utils.dateparse import parse_datetime
 
     since_str = request.GET.get("since", "")
-    min_count = int(request.GET.get("min_count", 1))
+    try:
+        min_count = int(request.GET.get("min_count", 1))
+    except (ValueError, TypeError):
+        return JsonResponse({"error": "min_count must be an integer"}, status=400)
     qs = ErrorEvent.objects.filter(resolved=False, count__gte=min_count)
     if since_str:
         since = parse_datetime(since_str.replace("Z", "+00:00"))

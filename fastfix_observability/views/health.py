@@ -15,7 +15,7 @@ def health_view(request):
         module_path, _, attr = dotted.rpartition(".")
         fn = getattr(importlib.import_module(module_path), attr)
         results.append(fn())
-    db_ok = next(r for r in results if r["name"] == "database")["ok"]
+    db_ok = next((r for r in results if r["name"] == "database"), {"ok": False})["ok"]
     return JsonResponse(
         {
             "status": "ok" if db_ok else "degraded",
