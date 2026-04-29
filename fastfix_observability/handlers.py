@@ -6,6 +6,7 @@ import traceback as tb
 from .context import get_request_meta
 
 _SKIP_PREFIXES = ("django.db",)
+_LEVEL_MAP = {"CRITICAL": "CRITICAL", "ERROR": "ERROR", "WARNING": "WARNING"}
 
 
 class DatabaseErrorHandler(logging.Handler):
@@ -34,13 +35,16 @@ class DatabaseErrorHandler(logging.Handler):
             if tb_obj:
                 file_path = tb_obj.tb_frame.f_code.co_filename
                 line_number = tb_obj.tb_lineno
+        else:
+            file_path = record.pathname
+            line_number = record.lineno
 
         fingerprint_src = f"{record.name}:{record.levelname}:{exc_type}:{file_path}:{line_number or 0}"
         fingerprint = hashlib.sha256(fingerprint_src.encode()).hexdigest()[:32]
 
         ErrorEvent.record(
             fingerprint=fingerprint,
-            level=record.levelname,
+            level=_LEVEL_MAP.get(record.levelname, "ERROR"),
             message=record.getMessage(),
             traceback=traceback_str,
             exception_type=exc_type,

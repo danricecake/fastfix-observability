@@ -13,9 +13,12 @@ def test_handler_creates_error_event_with_exception():
     logger.handlers = []
     logger.addHandler(handler)
     try:
-        raise ValueError("deliberate test error")
-    except ValueError:
-        logger.error("Test error", exc_info=True)
+        try:
+            raise ValueError("deliberate test error")
+        except ValueError:
+            logger.error("Test error", exc_info=True)
+    finally:
+        logger.removeHandler(handler)
     assert ErrorEvent.objects.filter(exception_type="ValueError").exists()
     e = ErrorEvent.objects.get(exception_type="ValueError")
     assert "deliberate test error" in e.traceback
@@ -30,7 +33,10 @@ def test_handler_skips_django_db_loggers():
     db_logger.propagate = False
     db_logger.handlers = []
     db_logger.addHandler(handler)
-    db_logger.error("DB query error - should not persist")
+    try:
+        db_logger.error("DB query error - should not persist")
+    finally:
+        db_logger.removeHandler(handler)
     assert not ErrorEvent.objects.filter(message="DB query error - should not persist").exists()
 
 
