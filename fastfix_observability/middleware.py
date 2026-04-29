@@ -18,14 +18,18 @@ class RequestMetaMiddleware:
             self._tenant_getter = None
 
     def __call__(self, request):
-        request_id = str(uuid.uuid4())[:8]
+        request_id = str(uuid.uuid4())
         user_id = (
             request.user.id
             if hasattr(request, "user") and request.user.is_authenticated
             else None
         )
         tenant_slug = self._tenant_getter(request) if self._tenant_getter else None
-        safe_post_keys = [k for k in request.POST if k.lower() not in _SENSITIVE_KEYS]
+        content_type = request.content_type or ""
+        if "application/x-www-form-urlencoded" in content_type or "multipart/form-data" in content_type:
+            safe_post_keys = [k for k in request.POST if k.lower() not in _SENSITIVE_KEYS]
+        else:
+            safe_post_keys = []
         set_request_meta(
             request_id=request_id,
             user_id=user_id,
@@ -35,7 +39,9 @@ class RequestMetaMiddleware:
             is_htmx=request.headers.get("HX-Request") == "true",
             post_keys=safe_post_keys,
         )
-        response = self.get_response(request)
-        response["X-Request-ID"] = request_id
-        clear_request_meta()
-        return response
+        try:
+            response = self.get_response(request)
+            response["X-Request-ID"] = request_id
+            return response
+        finally:
+            clear_request_meta()

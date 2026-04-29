@@ -51,3 +51,13 @@ def test_tenant_slug_getter_called():
         return HttpResponse()
     RequestMetaMiddleware(get_response)(RequestFactory().get("/"))
     assert captured["tenant_slug"] == "test-tenant"
+
+
+def test_clears_meta_after_exception():
+    def get_response(r):
+        raise RuntimeError("boom")
+    mw = make_middleware(get_response)
+    rf = RequestFactory()
+    with pytest.raises(RuntimeError):
+        mw(rf.get("/"))
+    assert get_request_meta()["request_path"] is None
