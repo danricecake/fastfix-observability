@@ -37,5 +37,4 @@ def get_request_meta():
 
 
 def clear_request_meta():
-    for f in _FIELDS:
-        setattr(_local, f, None)
+    set_request_meta()

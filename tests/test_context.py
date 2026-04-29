@@ -36,4 +36,4 @@ def test_is_htmx_defaults_to_false():
 
 def test_post_keys_defaults_to_empty_list():
     clear_request_meta()
-    assert get_request_meta()["post_keys"] == [] or get_request_meta()["post_keys"] is None
+    assert get_request_meta()["post_keys"] == []
