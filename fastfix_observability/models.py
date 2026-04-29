@@ -1,5 +1,7 @@
+import datetime
+
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.utils import timezone
 
 
@@ -41,18 +43,19 @@ class ErrorEvent(models.Model):
     def record(cls, *, fingerprint, level="ERROR", message, traceback="",
                exception_type="", file="", line_number=None,
                request_path="", request_method="", user_id=None, tenant_slug=""):
-        window_start = timezone.now() - timezone.timedelta(hours=1)
-        existing = cls.objects.filter(
-            fingerprint=fingerprint, last_seen__gte=window_start, resolved=False,
-        ).first()
-        if existing:
-            existing.count += 1
-            existing.last_seen = timezone.now()
-            existing.save(update_fields=["count", "last_seen"])
-            return existing
-        return cls.objects.create(
-            fingerprint=fingerprint, level=level, message=message,
-            traceback=traceback, exception_type=exception_type, file=file,
-            line_number=line_number, request_path=request_path,
-            request_method=request_method, user_id=user_id, tenant_slug=tenant_slug,
-        )
+        window_start = timezone.now() - datetime.timedelta(hours=1)
+        with transaction.atomic():
+            existing = cls.objects.select_for_update().filter(
+                fingerprint=fingerprint, last_seen__gte=window_start, resolved=False,
+            ).first()
+            if existing:
+                existing.count += 1
+                existing.last_seen = timezone.now()
+                existing.save(update_fields=["count", "last_seen"])
+                return existing
+            return cls.objects.create(
+                fingerprint=fingerprint, level=level, message=message,
+                traceback=traceback, exception_type=exception_type, file=file,
+                line_number=line_number, request_path=request_path,
+                request_method=request_method, user_id=user_id, tenant_slug=tenant_slug,
+            )
